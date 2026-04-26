@@ -1,0 +1,97 @@
+# pyproject.toml
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "accelerateAndKeypoints"
+version = "0.1.0"
+description = "A production-ready, accelerate-based keypoint detection framework with registry pattern."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [{name = "Your Name", email = "your.email@example.com"}]
+keywords = ["keypoint-detection", "pytorch", "accelerate", "pose-estimation"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = [
+    "omegaconf",
+    "torch"
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.3.0",
+    "mypy>=1.8.0",
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "pre-commit>=3.6.0",
+    "ipython>=8.18.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["accelerateAndKeypoints*"]
+
+# ==========================================
+# 🧹 代码格式化 & Lint (Ruff)
+# ==========================================
+[tool.ruff]
+target-version = "py39"
+line-length = 100
+src = ["accelerateAndKeypoints", "test"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade (自动升级旧语法)
+    "B",   # flake8-bugbear (常见陷阱)
+    "SIM", # flake8-simplify
+    "RUF", # ruff 特有规则
+]
+ignore = [
+    "E501",  # 行长度由 formatter 控制
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["accelerateAndKeypoints"]
+section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401", "F403"]  # 允许 __init__ 中的未使用导入/通配符
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
+
+# ==========================================
+# 🔍 静态类型检查 (Mypy)
+# ==========================================
+[tool.mypy]
+python_version = "3.9"
+strict = true
+warn_return_any = false                # ML 代码常见动态返回，关闭严格警告
+disallow_untyped_decorators = false    # 装饰器通常无需完整类型
+disable_error_code = ["attr-defined"]  # 允许动态属性访问（如 cfg.dataset.xxx）
+ignore_missing_imports = true
+plugins = ["numpy.typing.mypy_plugin"]
+
+# ==========================================
+# 🧪 测试配置 (Pytest)
+# ==========================================
+[tool.pytest.ini_options]
+testpaths = ["test"]
+addopts = "-v --tb=short --cov=accelerateAndKeypoints --cov-report=term-missing"
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+]
+
