@@ -6,11 +6,26 @@
 import math
 import torch
 import torch.nn as nn
-from typing import Tuple, Union
+from typing import Tuple, Union, Optional
 
+
+def make_divisible(v: float, divisor: int, min_value: Optional[int] = None) -> int:
+    """确保通道数能被divisor整除, 防止硬件算力出现碎片化."""
+    if min_value is None:
+        min_value = divisor
+    new_v = max(min_value, int(v + divisor / 2) // divisor * divisor)
+    # 开启防护机制, 防止通道数丢失超10%
+    if new_v < 0.9 * v:
+        new_v += divisor
+    return new_v
+
+
+def round_channels(channels: int, width_mult: float = 1.0, divisor: int = 8) -> int:
+    """计算通道数, 确保能被divisor整除, 防止硬件算力出现碎片化."""
+    return make_divisible(channels * max(1.0, width_mult), divisor=divisor)
 
 class DropPath(nn.Module):
-    """Drop paths (Stochastic Depth) per sample
+    """Drop paths (随机深度) per sample
     (when applied in main path of residual blocks).
 
     DropPath和Dropout的区别与联系.
@@ -19,7 +34,7 @@ class DropPath(nn.Module):
             a. nn.Dropout是丢弃元素, 
             b. nn.Dropout1d是丢整个通道序列(单个像素点的特征值), 
             c. nn.Dropout2d是丢某个通道特征图.
-        2. nn.Dropout常用于linear或Conv层之后; DropPath常用于残差块的shortcut连接.
+        2. nn.Dropout常用于linear或Conv层之后; DropPath常用于残差块的shortcut连接(恒等映射分支可以对特征兜底).
         3. nn.Dropout适合在CNN浅层或者MLP层, DropPath适合残差网络、VIT、Swin、HRNet等极深网络\n
             a. 浅层深度较小, 即使部位元素置0, 后续层仍能通过邻近像素重建信息, 较深的层就失去这样的机制了.
             b. 浅层边缘、纹理、颜色过于局部, 信息冗余度很高, 所以丢的起.
